@@ -48,7 +48,9 @@ class ABH_Controllers_Frontend extends ABH_Classes_FrontController {
 		if ( (int) $id > 0 ) {
 			$this->model->author = get_userdata( (int) $id );
 			//get the author details settings
-			$this->model->details = ABH_Classes_Tools::getOption( 'abh_author' . $this->model->author->ID );
+			if ( isset( $this->model->author->ID ) ) {
+				$this->model->details = ABH_Classes_Tools::getOption( 'abh_author' . $this->model->author->ID );
+			}
 		}
 
 		if ( $id === 'all' ) {
@@ -297,7 +299,14 @@ class ABH_Controllers_Frontend extends ABH_Classes_FrontController {
 				if ( trim( $out[1] ) <> '' ) {
 					$out[1] = trim( str_replace( array( '" ', '"' ), array( '"&', '' ), $out[1] ) );
 					if ( $out[1] <> '' ) {
-						@parse_str( $out[1] );
+						//PHP 8 needs the second argument; only the known attributes are used
+						$atts = array();
+						parse_str( $out[1], $atts );
+						foreach ( array( 'id', 'desc', 'lpc', 'theme' ) as $att ) {
+							if ( isset( $atts[ $att ] ) && is_string( $atts[ $att ] ) ) {
+								$$att = $atts[ $att ];
+							}
+						}
 					}
 				}
 			}
@@ -394,6 +403,9 @@ class ABH_Controllers_Frontend extends ABH_Classes_FrontController {
 		$this->model->details = ABH_Classes_Tools::getOption( 'abh_author' . $this->model->author->ID );
 
 		if ( $description <> '' ) {
+			if ( ! is_array( $this->model->details ) ) {
+				$this->model->details = array();
+			}
 			$this->model->details['abh_extra_description'] = $description;
 		}
 
@@ -454,7 +466,7 @@ class ABH_Controllers_Frontend extends ABH_Classes_FrontController {
 	 * Hook the Init in Frontend
 	 */
 	public function hookFrontinit() {
-		if ( isset( $this->model->details ) && $this->model->details['abh_google'] <> '' ) {
+		if ( isset( $this->model->details['abh_google'] ) && $this->model->details['abh_google'] <> '' ) {
 			remove_action( 'wp_head', 'author_rel_link' );
 		}
 	}

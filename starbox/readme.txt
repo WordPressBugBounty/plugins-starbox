@@ -2,9 +2,9 @@
 Contributors: cifi, calinvingan, florinmuresan
 Tags: author,author box,users,multiple authors,author bio
 Requires at least: 4.6
-Tested up to: 6.8
+Tested up to: 7.2
 Requires PHP: 7.0
-Stable tag: trunk
+Stable tag: 3.5.5
 Donate link:  http://starbox.squirrly.co/starbox-the-author-box-for-humans/
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -112,6 +112,9 @@ Download it from the Wordpress directory and try it out. Having an author box af
 16. Author Box with Drop-Down Theme
 
 == Changelog ==
+= 3.5.5 =
+* Security update
+
 = 3.5.4 =
 * Update the social sanitization
 * Update compatibility with WP 6.8

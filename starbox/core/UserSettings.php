@@ -63,12 +63,15 @@ class ABH_Core_UserSettings extends ABH_Classes_BlockController {
 			case 'createuser':
 				$user_id = (int) ABH_CLasses_Tools::getValue( 'user_id' );
 
-				if ( ! current_user_can( 'edit_users' ) && get_current_user_id() <> $user_id ) {
+				if ( $user_id <= 0 || ! current_user_can( 'edit_user', $user_id ) ) {
 					return;
 				}
 
 				//Get the default settings
 				$settings = ABH_Classes_Tools::getOption( 'abh_author' . $user_id );
+				if ( ! is_array( $settings ) ) {
+					$settings = array();
+				}
 
 				$settings['abh_use']               = (int) ABH_CLasses_Tools::getValue( 'abh_use' );
 				$settings['abh_nofollow_social']   = (int) ABH_CLasses_Tools::getValue( 'abh_nofollow_social' );
@@ -78,7 +81,7 @@ class ABH_Core_UserSettings extends ABH_Classes_BlockController {
 				$settings['abh_title']       = ABH_CLasses_Tools::getValue( 'abh_title' );
 				$settings['abh_company']     = ABH_CLasses_Tools::getValue( 'abh_company' );
 				$settings['abh_company_url'] = ABH_CLasses_Tools::getValue( 'abh_company_url' );
-				if ( isset( $_POST['abh_extra_description'] ) ) {
+				if ( isset( $_POST['abh_extra_description'] ) && is_string( $_POST['abh_extra_description'] ) ) {
 					$allowed_html = array(
 						'a'      => array(
 							'href'   => array(),
@@ -100,7 +103,7 @@ class ABH_Core_UserSettings extends ABH_Classes_BlockController {
 						'h6'     => array(),
 					);
 
-					$settings['abh_extra_description'] = wp_unslash( trim( wp_kses( $_POST['abh_extra_description'], $allowed_html ) ) );
+					$settings['abh_extra_description'] = trim( wp_kses( wp_unslash( $_POST['abh_extra_description'] ), $allowed_html ) );
 				}
 				// --
 
@@ -116,7 +119,7 @@ class ABH_Core_UserSettings extends ABH_Classes_BlockController {
 				$settings['abh_youtube']    = ABH_CLasses_Tools::getValue( 'abh_youtube' );
 				$settings['abh_vimeo']      = ABH_CLasses_Tools::getValue( 'abh_vimeo' );
 
-				$urlregex = '/[^1-9a-zA-Z\/:\?&.\-_]/';
+				$urlregex = '/[^0-9a-zA-Z\/:\?&.\-_@=%+~]/';
 				$settings['abh_twitter'] = preg_replace($urlregex,'', $settings['abh_twitter']);
 				$settings['abh_facebook'] = preg_replace($urlregex,'', $settings['abh_facebook']);
 				$settings['abh_google'] = preg_replace($urlregex,'', $settings['abh_google']);
@@ -131,6 +134,14 @@ class ABH_Core_UserSettings extends ABH_Classes_BlockController {
 				// --
 				$settings['abh_theme']    = ABH_CLasses_Tools::getValue( 'abh_theme' );
 				$settings['abh_position'] = ABH_CLasses_Tools::getValue( 'abh_position' );
+
+				//only the values offered on the profile page
+				if ( ! in_array( $settings['abh_theme'], ABH_Classes_Tools::getOption( 'abh_themes' ), true ) ) {
+					$settings['abh_theme'] = 'default';
+				}
+				if ( ! in_array( $settings['abh_position'], array( 'up', 'down' ), true ) ) {
+					$settings['abh_position'] = 'default';
+				}
 
 				/* if there is an icon to upload */
 				if ( isset( $_FILES['abh_gravatar']['name'] ) && $_FILES['abh_gravatar']['name'] <> '' ) {
@@ -161,19 +172,21 @@ class ABH_Core_UserSettings extends ABH_Classes_BlockController {
 				$user_id = (int) ABH_CLasses_Tools::getValue( 'user_id' );
 				$theme   = ABH_CLasses_Tools::getValue( 'abh_theme' );
 
-				if ( ! current_user_can( 'edit_users' ) && get_current_user_id() <> $user_id ) {
+				if ( $user_id <= 0 || ! current_user_can( 'edit_user', $user_id ) ) {
 					return;
 				}
 
-				ABH_CLasses_Tools::setOption( 'abh_titlefontsize', ABH_CLasses_Tools::getValue( 'abh_titlefontsize', 'default' ) );
-				ABH_CLasses_Tools::setOption( 'abh_descfontsize', ABH_CLasses_Tools::getValue( 'abh_descfontsize', 'default' ) );
+				$titlesize = ABH_CLasses_Tools::getValue( 'abh_titlefontsize', 'default' );
+				$descsize  = ABH_CLasses_Tools::getValue( 'abh_descfontsize', 'default' );
+				ABH_CLasses_Tools::setOption( 'abh_titlefontsize', in_array( $titlesize, ABH_Classes_Tools::getOption( 'abh_titlefontsizes' ), true ) ? $titlesize : 'default' );
+				ABH_CLasses_Tools::setOption( 'abh_descfontsize', in_array( $descsize, ABH_Classes_Tools::getOption( 'abh_descfontsizes' ), true ) ? $descsize : 'default' );
 
-				if ( $theme == 'default' ) {
+				if ( ! in_array( $theme, ABH_Classes_Tools::getOption( 'abh_themes' ), true ) ) {
 					$theme = ABH_Classes_Tools::getOption( 'abh_theme' );
 				}
 
-				$str = '<script type="text/javascript" src="' . _ABH_ALL_THEMES_URL_ . $theme . '/js/frontend.js?ver=' . ABH_VERSION . '"></script>';
-				$str .= '<link rel="stylesheet"  href="' . _ABH_ALL_THEMES_URL_ . $theme . '/css/frontend.css?ver=' . ABH_VERSION . '" type="text/css" media="all" />';
+				$str = '<script type="text/javascript" src="' . esc_url( _ABH_ALL_THEMES_URL_ . $theme . '/js/frontend.js?ver=' . ABH_VERSION ) . '"></script>';
+				$str .= '<link rel="stylesheet"  href="' . esc_url( _ABH_ALL_THEMES_URL_ . $theme . '/css/frontend.css?ver=' . ABH_VERSION ) . '" type="text/css" media="all" />';
 				$str .= ABH_Classes_ObjController::getController( 'ABH_Controllers_Frontend' )->showBox( $user_id );
 
 				ABH_Classes_Tools::setHeader( 'json' );

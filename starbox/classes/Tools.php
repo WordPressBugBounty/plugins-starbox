@@ -36,7 +36,7 @@ class ABH_Classes_Tools extends ABH_Classes_FrontController {
 		$bIsRest = false;
 		if ( function_exists( 'rest_url' ) && isset( $_SERVER['REQUEST_URI'] ) && ! empty( $_SERVER['REQUEST_URI'] ) ) {
 			$sRestUrlBase = get_rest_url( get_current_blog_id(), '/' );
-			$sRestPath    = trim( parse_url( $sRestUrlBase, PHP_URL_PATH ), '/' );
+			$sRestPath    = trim( (string) parse_url( $sRestUrlBase, PHP_URL_PATH ), '/' );
 			$sRequestPath = trim( $_SERVER['REQUEST_URI'], '/' );
 			$bIsRest      = ( strpos( $sRequestPath, $sRestPath ) === 0 );
 		}
@@ -117,7 +117,7 @@ class ABH_Classes_Tools extends ABH_Classes_FrontController {
 			'abh_titlefontsize' => 'default',
 			'abh_descfontsize'  => 'default',
 		);
-		$options = json_decode( get_option( ABH_OPTION ), true );
+		$options = json_decode( (string) get_option( ABH_OPTION ), true );
 
 		if ( is_array( $options ) ) {
 			$options = @array_merge( $default, $options );
@@ -311,7 +311,7 @@ class ABH_Classes_Tools extends ABH_Classes_FrontController {
 		if ( ! defined( 'WP_PLUGIN_DIR' ) ) {
 			load_plugin_textdomain( _ABH_PLUGIN_NAME_, _ABH_PLUGIN_NAME_ . '/languages/' );
 		} else {
-			load_plugin_textdomain( _ABH_PLUGIN_NAME_, null, _ABH_PLUGIN_NAME_ . '/languages/' );
+			load_plugin_textdomain( _ABH_PLUGIN_NAME_, false, _ABH_PLUGIN_NAME_ . '/languages/' );
 		}
 	}
 

@@ -11,9 +11,25 @@ class ABH_Models_UserSettings {
 	 *
 	 */
 	public function addImage( $file ) {
-		$out = array();
+		$out = array( 'name' => '', 'gravatar' => '', 'message' => '' );
 
-		add_filter( 'upload_dir', function( $upload_dir ) {
+		//only the image types shown on the profile page: checked by content and by extension
+		$mimes = array( 'jpg|jpeg|jpe' => 'image/jpeg', 'gif' => 'image/gif', 'png' => 'image/png' );
+		$check = array( 'type' => false );
+		if ( isset( $file['tmp_name'], $file['name'] ) && is_string( $file['tmp_name'] ) && is_string( $file['name'] ) && is_uploaded_file( $file['tmp_name'] ) ) {
+			$check = wp_check_filetype_and_ext( $file['tmp_name'], $file['name'], $mimes );
+			if ( ! @getimagesize( $file['tmp_name'] ) ) {
+				$check['type'] = false;
+			}
+		}
+		if ( empty( $check['type'] ) || ! in_array( $check['type'], $mimes, true ) ) {
+			$out['message'] = __( 'File types: JPG, JPEG, GIF and PNG. Ideal image size is: 80x80', 'starbox' );
+			ABH_Classes_Error::setError( $out['message'] );
+
+			return $out;
+		}
+
+		$upload_dir_filter = function( $upload_dir ) {
 			$upload_dir['path']    = rtrim( _ABH_GRAVATAR_DIR_, '/' );
 			$upload_dir['url']     = rtrim( _ABH_GRAVATAR_URL_, '/' );
 			$upload_dir['subdir']  = '';
@@ -21,9 +37,11 @@ class ABH_Models_UserSettings {
 			$upload_dir['baseurl'] = $upload_dir['url'];
 
 			return $upload_dir;
-		} );
+		};
 
-		$movefile = wp_handle_upload( $file, array( 'action' => 'update' ) );
+		add_filter( 'upload_dir', $upload_dir_filter );
+		$movefile = wp_handle_upload( $file, array( 'action' => 'update', 'mimes' => $mimes ) );
+		remove_filter( 'upload_dir', $upload_dir_filter );
 
 		if ( $movefile && ! isset( $movefile['error'] ) ) {
 
@@ -33,11 +51,24 @@ class ABH_Models_UserSettings {
 			$img = new Model_ABH_Image();
 			/* Transform the image into icon */
 			$img->openImage( $out['gravatar'] );
+
+			//not a readable image: never leave the file in the public folder
+			if ( $img->isError() ) {
+				wp_delete_file( $movefile['file'] );
+				$out['name']    = $out['gravatar'] = '';
+				$out['message'] = __( 'File types: JPG, JPEG, GIF and PNG. Ideal image size is: 80x80', 'starbox' );
+				ABH_Classes_Error::setError( $out['message'] );
+
+				return $out;
+			}
+
 			$img->resizeImage( ABH_IMAGESIZE, ABH_IMAGESIZE );
 			$img->saveImage();
 
-			if ( ! $img->isError() ) {
-				copy( $img->image, strtolower( $out['gravatar'] ) );
+			//the saved name is lowercase: keep a file with that name (the folder keeps its own letter case)
+			$lower = trailingslashit( dirname( $out['gravatar'] ) ) . $out['name'];
+			if ( $lower <> $out['gravatar'] ) {
+				@copy( $out['gravatar'], $lower );
 			}
 
 			$out['message'] = __( "The gravatar has been updated.", _ABH_PLUGIN_NAME_ );
@@ -86,20 +117,22 @@ class Model_ABH_Image {
 			switch ( $this->imageType ) {
 				case 'image/gif':
 					if ( function_exists( 'imagecreatefromgif' ) ) {
-						$this->imgH = imagecreatefromgif( $image );
-						imagealphablending( $this->imgH, true );
+						if ( $this->imgH = @imagecreatefromgif( $image ) ) {
+							imagealphablending( $this->imgH, true );
+						}
 					}
 					break;
 				case 'image/png':
 					if ( function_exists( 'imagecreatefrompng' ) ) {
-						$this->imgH = imagecreatefrompng( $image );
-						imagealphablending( $this->imgH, true );
+						if ( $this->imgH = @imagecreatefrompng( $image ) ) {
+							imagealphablending( $this->imgH, true );
+						}
 					}
 					break;
 				case 'image/jpg':
 				case 'image/jpeg':
 					if ( function_exists( 'imagecreatefromjpeg' ) ) {
-						$this->imgH = imagecreatefromjpeg( $image );
+						$this->imgH = @imagecreatefromjpeg( $image );
 					}
 					break;
 
@@ -107,10 +140,31 @@ class Model_ABH_Image {
 				default:
 					$this->error = true;
 			}
+
+			//a broken image, or a server that can't read this type (then the uploaded image is used as it is)
+			if ( ! $this->imgH ) {
+				$this->imgH = null;
+				if ( $this->canRead() ) {
+					$this->error = true;
+				}
+			}
 		}
 	}
 
+	/**
+	 * Can this server read the current image type?
+	 */
+	private function canRead() {
+		$functions = array( 'image/gif' => 'imagecreatefromgif', 'image/png' => 'imagecreatefrompng', 'image/jpg' => 'imagecreatefromjpeg', 'image/jpeg' => 'imagecreatefromjpeg' );
+
+		return isset( $functions[ $this->imageType ] ) && function_exists( $functions[ $this->imageType ] );
+	}
+
 	public function saveImage() {
+		if ( $this->error || ! $this->imgH ) {
+			return false;
+		}
+
 		switch ( $this->imageType ) {
 			case 'image/jpg':
 			case 'image/jpeg':
@@ -133,7 +187,7 @@ class Model_ABH_Image {
 					return @imagejpeg( $this->imgH, $this->image );
 				}
 		}
-		if ( function_exists( 'imagedestroy' ) ) {
+		if ( PHP_VERSION_ID < 80000 && function_exists( 'imagedestroy' ) ) {
 			@imagedestroy( $this->imgH );
 		}
 
@@ -144,6 +198,10 @@ class Model_ABH_Image {
 		if ( ! function_exists( 'imagesx' ) ) {
 			$this->error = true;
 
+			return;
+		}
+
+		if ( $this->error || ! $this->imgH ) {
 			return;
 		}
 
@@ -165,7 +223,9 @@ class Model_ABH_Image {
 					$newheight = $height / ( $width / $maxwidth );
 				}
 
-				$dest = @imagecreatetruecolor( $newwidth, $newheight );
+				$newwidth  = max( 1, (int) $newwidth );
+				$newheight = max( 1, (int) $newheight );
+				$dest      = @imagecreatetruecolor( $newwidth, $newheight );
 				$this->applyTransparency( $dest );
 				// CHANGED EXCEPTION TO RETURN FALSE
 				if ( @imagecopyresampled( $dest, $this->imgH, 0, 0, 0, 0, $newwidth, $newheight, $width, $height ) == false ) {

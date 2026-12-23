@@ -23,8 +23,8 @@ class ABH_Models_Frontend {
 
 		if ( isset( $this->author->ID ) ) {
 
-			if ( ! $this->details ) {
-				$this->details = array(
+			//settings saved by an older version can miss some keys
+			$this->details = array_merge( array(
 					'abh_use'               => 1,
 					'abh_nofollow_social'   => 1,
 					'abh_noopener_social'   => 0,
@@ -49,8 +49,7 @@ class ABH_Models_Frontend {
 					'abh_gravatar'          => "",
 					'abh_theme'             => "default",
 					'abh_position'          => "default",
-				);
-			}
+				), is_array( $this->details ) ? $this->details : array() );
 
 			if ( ! isset( $this->author->user_description ) ) {
 				$this->author->user_description = '';
@@ -62,7 +61,7 @@ class ABH_Models_Frontend {
 			}
 
 			$content .= '
-                         <div class="abh_box abh_box_' . $this->position . ' abh_box_' . esc_attr( $this->details['abh_theme'] ) . '">
+                         <div class="abh_box abh_box_' . esc_attr( (string) $this->position ) . ' abh_box_' . esc_attr( $this->details['abh_theme'] ) . '">
                                 <ul class="abh_tabs">
                                  <li class="abh_about abh_active"><a href="#abh_about">' . esc_html__( 'About', _ABH_PLUGIN_NAME_ ) . '</a></li>
                                  <li class="abh_posts"><a href="#abh_posts">' . esc_html__( 'Latest Posts', _ABH_PLUGIN_NAME_ ) . '</a></li>
@@ -84,7 +83,7 @@ class ABH_Models_Frontend {
 	 */
 	public function getProfileImage() {
 		if ( isset( $this->details['abh_gravatar'] ) && $this->details['abh_gravatar'] <> '' && file_exists( _ABH_GRAVATAR_DIR_ . $this->details['abh_gravatar'] ) ) {
-			$image = '<img src="' . _ABH_GRAVATAR_URL_ . $this->details['abh_gravatar'] . '" class="photo" width="' . ABH_IMAGESIZE . '" alt="' . esc_attr( $this->author->display_name ) . '" />';
+			$image = '<img src="' . esc_url( _ABH_GRAVATAR_URL_ . $this->details['abh_gravatar'] ) . '" class="photo" width="' . ABH_IMAGESIZE . '" alt="' . esc_attr( $this->author->display_name ) . '" />';
 		} else {
 			$image = get_avatar( $this->author->ID, ABH_IMAGESIZE, '', esc_attr( $this->author->display_name ) );
 		}
@@ -134,7 +133,7 @@ class ABH_Models_Frontend {
                     <div class="abh_text">
                         <div class="abh_name fn name" ' . ( ( $this->single ) ? 'itemprop="name"' : '' ) . ' ' . ( ( ABH_Classes_Tools::getOption( 'abh_titlefontsize' ) <> 'default' ) ? 'style="font-size:' . ABH_Classes_Tools::getOption( 'abh_titlefontsize' ) . ' !important;"' : '' ) . '>' . ( ABH_AUTHORLINK ? ( ( $this->author->user_url ) ? '<a href="' . esc_url( $this->author->user_url ) . '" class="url" target="_blank" ' . $nofollow . '>' . esc_html( $this->author->display_name ) . '</a>' : '<a href="' . get_author_posts_url( $this->author->ID ) . '" class="url">' . esc_html( $this->author->display_name ) . '</a>' ) : esc_html( $this->author->display_name ) ) . '</div>
                         <div class="abh_job" ' . ( ( ABH_Classes_Tools::getOption( 'abh_descfontsize' ) <> 'default' ) ? 'style="font-size:' . ABH_Classes_Tools::getOption( 'abh_descfontsize' ) . ' !important;"' : '' ) . '>' . ( ( $this->details['abh_title'] <> '' && $this->details['abh_company'] <> '' ) ? '<span class="title" ' . ( ( ABH_Classes_Tools::getOption( 'abh_descfontsize' ) <> 'default' ) ? 'style="font-size:' . ABH_Classes_Tools::getOption( 'abh_descfontsize' ) . ' !important;"' : '' ) . '>' . esc_html( $this->details['abh_title'] ) . '</span> ' . __( 'at', _ABH_PLUGIN_NAME_ ) . ' <span class="org" ' . ( ( ABH_Classes_Tools::getOption( 'abh_descfontsize' ) <> 'default' ) ? 'style="font-size:' . ABH_Classes_Tools::getOption( 'abh_descfontsize' ) . ' !important;"' : '' ) . '>' . ( ( $this->details['abh_company_url'] <> '' ) ? sprintf( '<a href="%s" target="_blank">%s</a>', esc_url( $this->details['abh_company_url'] ), esc_attr( $this->details['abh_company'] ) ) : esc_attr( $this->details['abh_company'] ) ) . '</span>' : '' ) . '</div>
-                        <div class="description note abh_description" ' . ( ( $this->single ) ? 'itemprop="description"' : '' ) . ' ' . ( ( ABH_Classes_Tools::getOption( 'abh_descfontsize' ) <> 'default' ) ? 'style="font-size:' . ABH_Classes_Tools::getOption( 'abh_descfontsize' ) . ' !important;"' : '' ) . '>' . ( ( isset( $this->details['abh_extra_description'] ) && $this->details['abh_extra_description'] <> '' ) ? nl2br( $this->details['abh_extra_description'] ) : nl2br( $this->author->user_description ) ) . '</div>
+                        <div class="description note abh_description" ' . ( ( $this->single ) ? 'itemprop="description"' : '' ) . ' ' . ( ( ABH_Classes_Tools::getOption( 'abh_descfontsize' ) <> 'default' ) ? 'style="font-size:' . ABH_Classes_Tools::getOption( 'abh_descfontsize' ) . ' !important;"' : '' ) . '>' . ( ( isset( $this->details['abh_extra_description'] ) && $this->details['abh_extra_description'] <> '' ) ? nl2br( wp_kses_post( $this->details['abh_extra_description'] ) ) : nl2br( wp_kses_post( (string) $this->author->user_description ) ) ) . '</div>
                     </div>
                </section>';
 
@@ -181,6 +180,21 @@ class ABH_Models_Frontend {
 	}
 
 	/**
+	 * The address of a social profile: a full http(s) address as it is, or the name added to the network's address
+	 *
+	 * @param string $value the saved name or address
+	 * @param string $before
+	 * @param string $after
+	 *
+	 * @return string escaped for output
+	 */
+	private function socialUrl( $value, $before, $after = '' ) {
+		$value = trim( (string) $value );
+
+		return esc_url( strpos( $value, 'http' ) === false ? $before . $value . $after : $value, array( 'http', 'https' ) );
+	}
+
+	/**
 	 * Get the social icon for the author
 	 *
 	 * @return string
@@ -207,39 +221,39 @@ class ABH_Models_Frontend {
 
 		if ( isset( $this->details['abh_facebook'] ) && $this->details['abh_facebook'] <> '' ) {
 			$count ++;
-			$content .= '<a ' . ( ( $itemprop ) ? 'itemprop="sameAs"' : '' ) . ' href="' . ( ( strpos( $this->details['abh_facebook'], 'http' ) === false ) ? 'https://facebook.com/' : '' ) . esc_attr( $this->details['abh_facebook'] ) . '" title="' . __( 'Facebook', _ABH_PLUGIN_NAME_ ) . '" class="abh_facebook" target="_blank" ' . $nofollow . '></a>';
+			$content .= '<a ' . ( ( $itemprop ) ? 'itemprop="sameAs"' : '' ) . ' href="' . $this->socialUrl( $this->details['abh_facebook'], 'https://facebook.com/' ) . '" title="' . __( 'Facebook', _ABH_PLUGIN_NAME_ ) . '" class="abh_facebook" target="_blank" ' . $nofollow . '></a>';
 		}
 		if ( isset( $this->details['abh_twitter'] ) && $this->details['abh_twitter'] <> '' ) {
 			$count ++;
-			$content .= '<a ' . ( ( $itemprop ) ? 'itemprop="sameAs"' : '' ) . ' href="' . ( ( strpos( $this->details['abh_twitter'], 'http' ) === false ) ? 'https://twitter.com/' : '' ) . esc_attr( $this->details['abh_twitter'] ) . '" title="' . __( 'Twitter', _ABH_PLUGIN_NAME_ ) . '" class="abh_twitter" target="_blank" ' . $nofollow . '></a>';
+			$content .= '<a ' . ( ( $itemprop ) ? 'itemprop="sameAs"' : '' ) . ' href="' . $this->socialUrl( $this->details['abh_twitter'], 'https://twitter.com/' ) . '" title="' . __( 'Twitter', _ABH_PLUGIN_NAME_ ) . '" class="abh_twitter" target="_blank" ' . $nofollow . '></a>';
 		}
 		if ( isset( $this->details['abh_linkedin'] ) && $this->details['abh_linkedin'] <> '' ) {
 			$count ++;
-			$content .= '<a ' . ( ( $itemprop ) ? 'itemprop="sameAs"' : '' ) . ' href="' . ( ( strpos( $this->details['abh_linkedin'], 'http' ) === false ) ? 'https://www.linkedin.com/in/' : '' ) . esc_attr( $this->details['abh_linkedin'] ) . '" title="' . __( 'LinkedIn', _ABH_PLUGIN_NAME_ ) . '" class="abh_linkedin" target="_blank" ' . $nofollow . '></a>';
+			$content .= '<a ' . ( ( $itemprop ) ? 'itemprop="sameAs"' : '' ) . ' href="' . $this->socialUrl( $this->details['abh_linkedin'], 'https://www.linkedin.com/in/' ) . '" title="' . __( 'LinkedIn', _ABH_PLUGIN_NAME_ ) . '" class="abh_linkedin" target="_blank" ' . $nofollow . '></a>';
 		}
 		if ( isset( $this->details['abh_instagram'] ) && $this->details['abh_instagram'] <> '' ) {
 			$count ++;
-			$content .= '<a ' . ( ( $itemprop ) ? 'itemprop="sameAs"' : '' ) . ' href="' . ( ( strpos( $this->details['abh_instagram'], 'http' ) === false ) ? 'https://instagram.com/' : '' ) . esc_attr( $this->details['abh_instagram'] ) . '" title="' . __( 'Instagram', _ABH_PLUGIN_NAME_ ) . '" class="abh_instagram" target="_blank" ' . $nofollow . '></a>';
+			$content .= '<a ' . ( ( $itemprop ) ? 'itemprop="sameAs"' : '' ) . ' href="' . $this->socialUrl( $this->details['abh_instagram'], 'https://instagram.com/' ) . '" title="' . __( 'Instagram', _ABH_PLUGIN_NAME_ ) . '" class="abh_instagram" target="_blank" ' . $nofollow . '></a>';
 		}
 		if ( isset( $this->details['abh_flickr'] ) && $this->details['abh_flickr'] <> '' ) {
 			$count ++;
-			$content .= '<a ' . ( ( $itemprop ) ? 'itemprop="sameAs"' : '' ) . ' href="' . ( ( strpos( $this->details['abh_flickr'], 'http' ) === false ) ? 'https://www.flickr.com/photos/' : '' ) . esc_attr( $this->details['abh_flickr'] ) . '" title="' . __( 'Flickr', _ABH_PLUGIN_NAME_ ) . '" class="abh_flickr" target="_blank" ' . $nofollow . '></a>';
+			$content .= '<a ' . ( ( $itemprop ) ? 'itemprop="sameAs"' : '' ) . ' href="' . $this->socialUrl( $this->details['abh_flickr'], 'https://www.flickr.com/photos/' ) . '" title="' . __( 'Flickr', _ABH_PLUGIN_NAME_ ) . '" class="abh_flickr" target="_blank" ' . $nofollow . '></a>';
 		}
 		if ( isset( $this->details['abh_pinterest'] ) && $this->details['abh_pinterest'] <> '' ) {
 			$count ++;
-			$content .= '<a ' . ( ( $itemprop ) ? 'itemprop="sameAs"' : '' ) . ' href="' . ( ( strpos( $this->details['abh_pinterest'], 'http' ) === false ) ? 'https://pinterest.com/' : '' ) . esc_attr( $this->details['abh_pinterest'] ) . '" title="' . __( 'Pinterest', _ABH_PLUGIN_NAME_ ) . '" class="abh_pinterest" target="_blank" ' . $nofollow . '></a>';
+			$content .= '<a ' . ( ( $itemprop ) ? 'itemprop="sameAs"' : '' ) . ' href="' . $this->socialUrl( $this->details['abh_pinterest'], 'https://pinterest.com/' ) . '" title="' . __( 'Pinterest', _ABH_PLUGIN_NAME_ ) . '" class="abh_pinterest" target="_blank" ' . $nofollow . '></a>';
 		}
 		if ( isset( $this->details['abh_tumblr'] ) && $this->details['abh_tumblr'] <> '' ) {
 			$count ++;
-			$content .= '<a ' . ( ( $itemprop ) ? 'itemprop="sameAs"' : '' ) . ' href="' . ( ( strpos( $this->details['abh_tumblr'], 'http' ) === false ) ? 'https://' . esc_attr( $this->details['abh_tumblr'] ) . '.tumblr.com/' : esc_attr( $this->details['abh_tumblr'] ) ) . '" title="' . __( 'Tumblr', _ABH_PLUGIN_NAME_ ) . '" class="abh_tumblr" target="_blank" ' . $nofollow . '></a>';
+			$content .= '<a ' . ( ( $itemprop ) ? 'itemprop="sameAs"' : '' ) . ' href="' . $this->socialUrl( $this->details['abh_tumblr'], 'https://', '.tumblr.com/' ) . '" title="' . __( 'Tumblr', _ABH_PLUGIN_NAME_ ) . '" class="abh_tumblr" target="_blank" ' . $nofollow . '></a>';
 		}
 		if ( isset( $this->details['abh_youtube'] ) && $this->details['abh_youtube'] <> '' ) {
 			$count ++;
-			$content .= '<a ' . ( ( $itemprop ) ? 'itemprop="sameAs"' : '' ) . ' href="' . ( ( strpos( $this->details['abh_youtube'], 'http' ) === false ) ? 'https://www.youtube.com/user/' : '' ) . esc_attr( $this->details['abh_youtube'] ) . '" title="' . __( 'YouTube', _ABH_PLUGIN_NAME_ ) . '" class="abh_youtube" target="_blank" ' . $nofollow . '></a>';
+			$content .= '<a ' . ( ( $itemprop ) ? 'itemprop="sameAs"' : '' ) . ' href="' . $this->socialUrl( $this->details['abh_youtube'], 'https://www.youtube.com/user/' ) . '" title="' . __( 'YouTube', _ABH_PLUGIN_NAME_ ) . '" class="abh_youtube" target="_blank" ' . $nofollow . '></a>';
 		}
 		if ( isset( $this->details['abh_vimeo'] ) && $this->details['abh_vimeo'] <> '' ) {
 			$count ++;
-			$content .= '<a ' . ( ( $itemprop ) ? 'itemprop="sameAs"' : '' ) . ' href="' . ( ( strpos( $this->details['abh_vimeo'], 'http' ) === false ) ? 'https://vimeo.com/' : '' ) . esc_attr( $this->details['abh_vimeo'] ) . '" title="' . __( 'Vimeo', _ABH_PLUGIN_NAME_ ) . '" class="abh_vimeo" target="_blank" ' . $nofollow . '></a>';
+			$content .= '<a ' . ( ( $itemprop ) ? 'itemprop="sameAs"' : '' ) . ' href="' . $this->socialUrl( $this->details['abh_vimeo'], 'https://vimeo.com/' ) . '" title="' . __( 'Vimeo', _ABH_PLUGIN_NAME_ ) . '" class="abh_vimeo" target="_blank" ' . $nofollow . '></a>';
 		}
 
 
@@ -371,8 +385,8 @@ class ABH_Models_Frontend {
 		$og = '';
 		$og .= sprintf( '<meta property="og:url" content="%s" />', get_author_posts_url( $this->author->ID ) ) . "\n";
 		$og .= sprintf( '<meta property="og:type" content="%s" />', 'profile' ) . "\n";
-		$og .= sprintf( '<meta property="profile:first_name" content="%s" />', get_the_author_meta( 'first_name', $this->author->ID ) ) . "\n";
-		$og .= sprintf( '<meta property="profile:last_name" content="%s" />', get_the_author_meta( 'last_name', $this->author->ID ) ) . "\n";
+		$og .= sprintf( '<meta property="profile:first_name" content="%s" />', esc_attr( get_the_author_meta( 'first_name', $this->author->ID ) ) ) . "\n";
+		$og .= sprintf( '<meta property="profile:last_name" content="%s" />', esc_attr( get_the_author_meta( 'last_name', $this->author->ID ) ) ) . "\n";
 
 		return $og;
 	}
@@ -383,7 +397,7 @@ class ABH_Models_Frontend {
 	 * @return string
 	 */
 	public function showGoogleAuthorMeta() {
-		return '<link rel="author" href="' . ( ( strpos( $this->details['abh_google'], 'http' ) === false ) ? 'https://plus.google.com/' : '' ) . $this->details['abh_google'] . '" />' . "\n";
+		return '<link rel="author" href="' . $this->socialUrl( $this->details['abh_google'], 'https://plus.google.com/' ) . '" />' . "\n";
 	}
 
 	/**
@@ -392,7 +406,7 @@ class ABH_Models_Frontend {
 	 * @return string
 	 */
 	public function showFacebookAuthorMeta() {
-		return '<meta property="article:author" content="' . ( ( strpos( $this->details['abh_facebook'], 'http' ) === false ) ? 'https://facebook.com/' : '' ) . $this->details['abh_facebook'] . '" />' . "\n";
+		return '<meta property="article:author" content="' . $this->socialUrl( $this->details['abh_facebook'], 'https://facebook.com/' ) . '" />' . "\n";
 	}
 
 	/**
