@@ -10,7 +10,7 @@ class ABH_Classes_Error extends ABH_Classes_FrontController {
 	 * Show version error
 	 */
 	public function phpVersionError() {
-		echo '<div class="update-nag"><span style="color:red; font-weight:bold;">' . esc_html__( 'For StarBox to work, the PHP version has to be equal or greater then 5.1', _ABH_PLUGIN_NAME_ ) . '</span></div>';
+		echo '<div class="update-nag"><span style="color:red; font-weight:bold;">' . esc_html__( 'For StarBox to work, the PHP version has to be equal or greater then 5.1', 'starbox' ) . '</span></div>';
 	}
 
 	/**
@@ -42,12 +42,12 @@ class ABH_Classes_Error extends ABH_Classes_FrontController {
 						die();
 					case 'settings':
 						/* switch off option for notifications */
-						self::$switch_off = "<a href=\"javascript:void(0);\" onclick=\"jQuery.post( ajaxurl, {action: 'abh_warnings_off', abh_nonce: '" . wp_create_nonce( 'abh_none' ) . "'}, function(data) { if (data) { jQuery('#abh_ignore_warn').attr('checked', true); jQuery('.abh_message').hide(); jQuery('#toplevel_page_abh .awaiting-mod').fadeOut('slow'); } });\" >" . __( "Turn off warnings!", _ABH_PLUGIN_NAME_ ) . "</a>";
-						self::showError( ucfirst( _ABH_PLUGIN_NAME_ ) . " " . __( 'Notice: ', _ABH_PLUGIN_NAME_ ) . $error['text'] . " " . self::$switch_off, $error['id'] );
+						self::$switch_off = "<a href=\"javascript:void(0);\" onclick=\"jQuery.post( ajaxurl, {action: 'abh_warnings_off', abh_nonce: '" . wp_create_nonce( 'abh_none' ) . "'}, function(data) { if (data) { jQuery('#abh_ignore_warn').attr('checked', true); jQuery('.abh_message').hide(); jQuery('#toplevel_page_abh .awaiting-mod').fadeOut('slow'); } });\" >" . __( "Turn off warnings!", 'starbox' ) . "</a>";
+						self::showError( ucfirst( _ABH_PLUGIN_NAME_ ) . " " . __( 'Notice: ', 'starbox' ) . $error['text'] . " " . self::$switch_off, $error['id'] );
 						break;
 					default:
 
-						self::showError( ucfirst( _ABH_PLUGIN_NAME_ ) . " " . __( 'Note: ', _ABH_PLUGIN_NAME_ ) . $error['text'], $error['id'] );
+						self::showError( ucfirst( _ABH_PLUGIN_NAME_ ) . " " . __( 'Note: ', 'starbox' ) . $error['text'], $error['id'] );
 				}
 			}
 		}
@@ -65,7 +65,7 @@ class ABH_Classes_Error extends ABH_Classes_FrontController {
 		if ( file_exists( _ABH_THEME_DIR_ . 'Notices.php' ) ) {
 			include( _ABH_THEME_DIR_ . 'Notices.php' );
 		} else {
-			echo $message;
+			echo wp_kses_post($message);
 		}
 	}
 

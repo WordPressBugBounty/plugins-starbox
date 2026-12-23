@@ -185,9 +185,12 @@ class ABH_Core_UserSettings extends ABH_Classes_BlockController {
 					$theme = ABH_Classes_Tools::getOption( 'abh_theme' );
 				}
 
-				$str = '<script type="text/javascript" src="' . esc_url( _ABH_ALL_THEMES_URL_ . $theme . '/js/frontend.js?ver=' . ABH_VERSION ) . '"></script>';
-				$str .= '<link rel="stylesheet"  href="' . esc_url( _ABH_ALL_THEMES_URL_ . $theme . '/css/frontend.css?ver=' . ABH_VERSION ) . '" type="text/css" media="all" />';
-				$str .= ABH_Classes_ObjController::getController( 'ABH_Controllers_Frontend' )->showBox( $user_id );
+				$str = '';
+				if (file_exists(_ABH_ALL_THEMES_DIR_ . $theme . '/js/frontend.js')) {
+					$str .= '<script type="text/javascript" src="' . esc_url(_ABH_ALL_THEMES_URL_ . $theme . '/js/frontend.js?ver=' . ABH_VERSION) . '"></script>'; // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- AJAX preview
+				}
+				$str .= '<link rel="stylesheet" href="' . esc_url(_ABH_ALL_THEMES_URL_ . $theme . '/css/frontend.css?ver=' . ABH_VERSION) . '" type="text/css" media="all" />'; // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedStylesheet -- AJAX preview
+				$str .= ABH_Classes_ObjController::getController( 'ABH_Controllers_Frontend' )->showBox( $user_id, '', $theme, true );
 
 				ABH_Classes_Tools::setHeader( 'json' );
 				echo json_encode( array( 'box' => $str ) );

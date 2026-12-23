@@ -37,8 +37,8 @@ class ABH_Controllers_Menu extends ABH_Classes_FrontController {
 		if ( current_user_can( 'administrator' ) ) {
 			$this->model->addSubmenu( array(
 				'options-general.php',
-				esc_attr__( 'StarBox Settings', _ABH_PLUGIN_NAME_ ),
-				esc_attr__( 'StarBox', _ABH_PLUGIN_NAME_ ),
+				esc_attr__( 'StarBox Settings', 'starbox' ),
+				esc_attr__( 'StarBox', 'starbox' ),
 				'edit_posts',
 				'abh_settings',
 				array( $this, 'showMenu' )

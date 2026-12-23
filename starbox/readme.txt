@@ -4,7 +4,7 @@ Tags: author,author box,users,multiple authors,author bio
 Requires at least: 4.6
 Tested up to: 7.2
 Requires PHP: 7.0
-Stable tag: 3.5.5
+Stable tag: 3.5.6
 Donate link:  http://starbox.squirrly.co/starbox-the-author-box-for-humans/
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -112,6 +112,12 @@ Download it from the Wordpress directory and try it out. Having an author box af
 16. Author Box with Drop-Down Theme
 
 == Changelog ==
+= 3.5.6 =
+* Each post in a list shows its own author, in the theme you chose for lists
+* The Topstar themes stay visible on layouts without a left margin
+* The theme option of the shortcode works, and the settings preview shows the theme you pick
+* The author box text no longer appears in post excerpts
+
 = 3.5.5 =
 * Security update
 

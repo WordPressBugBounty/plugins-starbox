@@ -71,7 +71,7 @@ class ABH_Models_UserSettings {
 				@copy( $out['gravatar'], $lower );
 			}
 
-			$out['message'] = __( "The gravatar has been updated.", _ABH_PLUGIN_NAME_ );
+			$out['message'] = __( "The gravatar has been updated.", 'starbox' );
 
 		} else {
 			ABH_Classes_Error::setError( $movefile['error'] );

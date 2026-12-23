@@ -13,7 +13,7 @@ defined( 'ABH_IMAGESIZE' ) || define( 'ABH_IMAGESIZE', 250 );
 if ( defined( 'NONCE_KEY' ) ) {
 	define( '_ABH_NONCE_ID_', NONCE_KEY );
 } else {
-	define( '_ABH_NONCE_ID_', md5( date( 'Y-d' ) ) );
+	define( '_ABH_NONCE_ID_', md5( gmdate( 'Y-d' ) ) );
 }
 
 if ( ! defined( 'PHP_VERSION_ID' ) ) {

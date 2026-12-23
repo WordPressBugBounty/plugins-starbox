@@ -39,7 +39,7 @@ class ABH_Controllers_Frontend extends ABH_Classes_FrontController {
 		$force = false;
 
 		//get the current post ID or 0
-		$post_id = ( isset( $post->ID ) ? (int) isset( $post->ID ) : 0 );
+		$post_id = isset( $post->ID ) ? (int) $post->ID : 0;
 
 		$this->custom[ $post_id ] = true;
 
@@ -135,7 +135,7 @@ class ABH_Controllers_Frontend extends ABH_Classes_FrontController {
 		$order   = 'DESC';
 
 		//get the current post ID or 0
-		$post_id = ( isset( $post->ID ) ? (int) isset( $post->ID ) : 0 );
+		$post_id = isset( $post->ID ) ? (int) $post->ID : 0;
 
 		$this->custom[ $post_id ] = true;
 
@@ -175,6 +175,8 @@ class ABH_Controllers_Frontend extends ABH_Classes_FrontController {
 		if ( isset( $lpc ) ) {
 			$this->model->category = $lpc;
 		}
+
+		$box_theme = $theme; //only the theme written in the shortcode
 
 		if ( (int) $id > 0 ) {
 			$this->model->author = get_userdata( (int) $id );
@@ -219,7 +221,7 @@ class ABH_Controllers_Frontend extends ABH_Classes_FrontController {
 			foreach ( $users as $user ) {
 				$details = ABH_Classes_Tools::getOption( 'abh_author' . $user->ID );
 				if ( ! isset( $details['abh_use'] ) || $details['abh_use'] ) {
-					$str .= ABH_Classes_ObjController::getController( 'ABH_Controllers_Frontend' )->showBox( $user->ID, $desc );
+					$str .= ABH_Classes_ObjController::getController( 'ABH_Controllers_Frontend' )->showBox( $user->ID, $desc, $box_theme );
 				}
 				if ( ! $force && ( ! is_single() && ! is_singular() ) ) {
 					break;
@@ -264,7 +266,7 @@ class ABH_Controllers_Frontend extends ABH_Classes_FrontController {
 
 					$details = ABH_Classes_Tools::getOption( 'abh_author' . $user->ID );
 					if ( ! isset( $details['abh_use'] ) || $details['abh_use'] ) {
-						$str .= ABH_Classes_ObjController::getController( 'ABH_Controllers_Frontend' )->showBox( $user->ID, $desc );
+						$str .= ABH_Classes_ObjController::getController( 'ABH_Controllers_Frontend' )->showBox( $user->ID, $desc, $box_theme );
 					}
 					if ( ! $force && ( ! is_single() && ! is_singular() ) ) {
 						break;
@@ -272,16 +274,21 @@ class ABH_Controllers_Frontend extends ABH_Classes_FrontController {
 				}
 			}
 		} else {
-			$str = ABH_Classes_ObjController::getController( 'ABH_Controllers_Frontend' )->showBox( (int) $id, $desc );
+			$str = ABH_Classes_ObjController::getController( 'ABH_Controllers_Frontend' )->showBox( (int) $id, $desc, $box_theme );
 		}
 
-		if ( $theme <> '' && $this->model->isHtmlHeader() ) {
-
-			if ( file_exists( _ABH_ALL_THEMES_DIR_ . $theme . '/css/frontend' . ( ABH_DEBUG ? '' : '.min' ) . '.css' ) ) {
-				ABH_Classes_ObjController::getController( 'ABH_Classes_DisplayController' )->loadMedia( _ABH_ALL_THEMES_URL_ . $theme . '/css/frontend' . ( ABH_DEBUG ? '' : '.min' ) . '.css' ); //load the css and js for frontend
-			}
-			if ( file_exists( _ABH_ALL_THEMES_DIR_ . $theme . '/js/frontend' . ( ABH_DEBUG ? '' : '.min' ) . '.js' ) ) {
-				ABH_Classes_ObjController::getController( 'ABH_Classes_DisplayController' )->loadMedia( _ABH_ALL_THEMES_URL_ . $theme . '/js/frontend' . ( ABH_DEBUG ? '' : '.min' ) . '.js' ); //load the css and js for frontend
+		//the styles of the themes really used by these boxes
+		if ( $str <> '' && $this->model->isHtmlHeader() ) {
+			foreach ( (array) ABH_Classes_Tools::getOption( 'abh_themes' ) as $used ) {
+				if ( strpos( $str, ' abh_box_' . $used . '"' ) === false ) {
+					continue;
+				}
+				foreach ( array( 'css', 'js' ) as $type ) {
+					$file = $used . '/' . $type . '/frontend' . ( ABH_DEBUG ? '' : '.min' ) . '.' . $type;
+					if ( file_exists( _ABH_ALL_THEMES_DIR_ . $file ) ) {
+						ABH_Classes_ObjController::getController( 'ABH_Classes_DisplayController' )->loadMedia( _ABH_ALL_THEMES_URL_ . $file );
+					}
+				}
 			}
 		}
 
@@ -364,7 +371,7 @@ class ABH_Controllers_Frontend extends ABH_Classes_FrontController {
 	 *
 	 * @return string
 	 */
-	public function showBox( $author_id = 0, $description = '' ) {
+	public function showBox( $author_id = 0, $description = '', $theme = '', $preview = false ) {
 		if ( ! $this->model->isHtmlHeader() ) {
 			return '';
 		}
@@ -407,6 +414,14 @@ class ABH_Controllers_Frontend extends ABH_Classes_FrontController {
 				$this->model->details = array();
 			}
 			$this->model->details['abh_extra_description'] = $description;
+		}
+
+		//the theme of the shortcode, for an author who uses the default theme
+		if ( $theme <> '' && ( $preview || empty( $this->model->details['abh_theme'] ) || $this->model->details['abh_theme'] == 'default' ) ) {
+			if ( ! is_array( $this->model->details ) ) {
+				$this->model->details = array();
+			}
+			$this->model->details['abh_theme'] = $theme;
 		}
 
 		$this->model->position = 'custom';
@@ -536,7 +551,7 @@ class ABH_Controllers_Frontend extends ABH_Classes_FrontController {
 			// set theme for author box shown for each article
 			if ( is_author() ) {
 				//Add the header meta authors for single post
-				echo $this->model->showMeta();
+				echo $this->model->showMeta(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each value is escaped where the box is built
 			} elseif ( ( ABH_Classes_Tools::getOption( 'abh_ineachpost' ) == 1 && count( $wp_query->posts ) > 1 ) ) {
 				$theme      = ABH_Classes_Tools::getOption( 'abh_achposttheme' );
 				$this->show = true;
@@ -544,7 +559,7 @@ class ABH_Controllers_Frontend extends ABH_Classes_FrontController {
 				$this->show = true;
 
 				//Add the header meta authors for single post
-				echo $this->model->showMeta();
+				echo $this->model->showMeta(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each value is escaped where the box is built
 			}
 
 			if ( $this->show ) {
@@ -580,6 +595,17 @@ class ABH_Controllers_Frontend extends ABH_Classes_FrontController {
 
 		$header = '';
 
+		if ( is_feed() ) {
+			return $content;
+		}
+
+		//an excerpt is plain text: the text of the box must not end up in it.
+		//In a list of posts the box is shown above the excerpt.
+		$excerpt = doing_filter( 'get_the_excerpt' );
+		if ( $excerpt && ( is_singular() || ! did_action( 'wp_head' ) || ! in_the_loop() || ! is_main_query() ) ) {
+			return $content;
+		}
+
 		//if the header was not yet shown, load the starbox header and add it to the content
 		//only if the shortcode is not added in the content. Let shortcode to load the header
 		if ( ! did_action( 'wp_head' ) ) {
@@ -594,7 +620,7 @@ class ABH_Controllers_Frontend extends ABH_Classes_FrontController {
 		}
 
 		//get the current post ID or 0
-		$post_id = ( isset( $post->ID ) ? (int) isset( $post->ID ) : 0 );
+		$post_id = isset( $post->ID ) ? (int) $post->ID : 0;
 
 		if ( ! $this->show || ( isset( $this->custom[ $post_id ] ) && $this->custom[ $post_id ] == true ) ) {
 			return $content;
@@ -614,23 +640,32 @@ class ABH_Controllers_Frontend extends ABH_Classes_FrontController {
 		if ( ABH_Classes_Tools::getOption( 'abh_ineachpost' ) == 1 && $this->box == '' && $post_id > 0 ) {
 			$post = get_post( $post_id );
 			if ( ! isset( $post->post_author ) ) {
-				return '';
+				return $content;
 			}
 
 			// get the author data
 			$this->model->author = get_userdata( $post->post_author );
 
 			if ( ! isset( $this->model->author->ID ) ) {
-				return '';
+				return $content;
 			}
 
 			//get the author details settings
 			$this->model->details = ABH_Classes_Tools::getOption( 'abh_author' . $this->model->author->ID );
 
 			if ( ! isset( $this->model->details['abh_use'] ) || $this->model->details['abh_use'] == 1 ) {
-				if ( did_action( 'wp_head' ) ) {
-					$this->model->single = false;
-					echo $this->model->getAuthorBox();
+				//the theme chosen for lists of posts: its styles are the ones loaded
+				if ( ! is_singular() ) {
+					if ( ! is_array( $this->model->details ) ) {
+						$this->model->details = array();
+					}
+					$this->model->details['abh_theme'] = ABH_Classes_Tools::getOption( 'abh_achposttheme' );
+				}
+				$this->model->single = false;
+				if ( $excerpt ) {
+					echo $this->model->getAuthorBox(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each value is escaped where the box is built
+				} else {
+					$content = $this->model->getAuthorBox() . $content;
 				}
 			}
 		}

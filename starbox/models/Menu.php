@@ -47,8 +47,8 @@ class ABH_Models_Menu {
 
 			if ( $this->menu[0] <> '' && $this->menu[1] <> '' ) {
 				/* add the translation */
-				$this->menu[0] = __( $this->menu[0], _ABH_PLUGIN_NAME_ );
-				$this->menu[1] = __( $this->menu[1], _ABH_PLUGIN_NAME_ );
+				$this->menu[0] = $this->menu[0];
+				$this->menu[1] = $this->menu[1];
 
 				if ( ! isset( $this->menu[5] ) ) {
 					$this->menu[5] = null;
@@ -82,8 +82,8 @@ class ABH_Models_Menu {
 
 			if ( $this->menu[0] <> '' && $this->menu[1] <> '' ) {
 				/* add the translation */
-				$this->menu[0] = __( $this->menu[0], _ABH_PLUGIN_NAME_ );
-				$this->menu[1] = __( $this->menu[1], _ABH_PLUGIN_NAME_ );
+				$this->menu[0] = $this->menu[0];
+				$this->menu[1] = $this->menu[1];
 
 				if ( ! isset( $this->menu[5] ) ) {
 					$this->menu[5] = null;
@@ -118,7 +118,7 @@ class ABH_Models_Menu {
 
 			if ( $this->meta[0] <> '' && $this->meta[1] <> '' ) {
 				/* add the translation */
-				$this->meta[1] = __( $this->meta[1], _ABH_PLUGIN_NAME_ );
+				$this->meta[1] = $this->meta[1];
 
 				if ( ! isset( $this->meta[5] ) ) {
 					$this->meta[5] = null;

@@ -36,8 +36,8 @@ class ABH_Classes_Tools extends ABH_Classes_FrontController {
 		$bIsRest = false;
 		if ( function_exists( 'rest_url' ) && isset( $_SERVER['REQUEST_URI'] ) && ! empty( $_SERVER['REQUEST_URI'] ) ) {
 			$sRestUrlBase = get_rest_url( get_current_blog_id(), '/' );
-			$sRestPath    = trim( (string) parse_url( $sRestUrlBase, PHP_URL_PATH ), '/' );
-			$sRequestPath = trim( $_SERVER['REQUEST_URI'], '/' );
+			$sRestPath    = trim( (string) wp_parse_url( $sRestUrlBase, PHP_URL_PATH ), '/' );
+			$sRequestPath = trim( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ), '/' );
 			$bIsRest      = ( strpos( $sRequestPath, $sRestPath ) === 0 );
 		}
 
@@ -84,7 +84,7 @@ class ABH_Classes_Tools extends ABH_Classes_FrontController {
 	public function hookActionlink( $links, $file ) {
 
 		if ( $file == strtolower( _ABH_PLUGIN_NAME_ ) . '/' . strtolower( _ABH_PLUGIN_NAME_ ) . '.php' ) {
-			$link = '<a href="' . admin_url( 'admin.php?page=abh_settings' ) . '">' . __( 'Settings', _ABH_PLUGIN_NAME_ ) . '</a>';
+			$link = '<a href="' . admin_url( 'admin.php?page=abh_settings' ) . '">' . __( 'Settings', 'starbox' ) . '</a>';
 			array_unshift( $links, $link );
 		}
 
@@ -308,11 +308,7 @@ class ABH_Classes_Tools extends ABH_Classes_FrontController {
 	 * Load the multilanguage support from .mo
 	 */
 	private function loadMultilanguage() {
-		if ( ! defined( 'WP_PLUGIN_DIR' ) ) {
-			load_plugin_textdomain( _ABH_PLUGIN_NAME_, _ABH_PLUGIN_NAME_ . '/languages/' );
-		} else {
-			load_plugin_textdomain( _ABH_PLUGIN_NAME_, false, _ABH_PLUGIN_NAME_ . '/languages/' );
-		}
+		load_plugin_textdomain('starbox', false, 'starbox/languages/'); // phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- the plugin ships its own translations
 	}
 
 	/**

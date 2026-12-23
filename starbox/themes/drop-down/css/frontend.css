@@ -17,11 +17,13 @@
 /*****************************/
 
 .abh_box_down {
-    margin: 0 0 15px 0 !important
+    margin-top: 0 !important;
+    margin-bottom: 15px !important
 }
 
 .abh_box_up {
-    margin: 0 0 15px 0 !important
+    margin-top: 0 !important;
+    margin-bottom: 15px !important
 }
 
 .abh_box {

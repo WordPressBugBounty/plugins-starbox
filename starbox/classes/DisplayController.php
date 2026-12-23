@@ -95,7 +95,7 @@ class ABH_Classes_DisplayController {
 	 */
 	public function output( $block, $obj ) {
 		self::$name = $block;
-		echo $this->echoBlock( $obj );
+		echo $this->echoBlock( $obj ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the admin view, escaped in the template
 	}
 
 	/**
